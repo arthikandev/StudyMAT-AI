@@ -1,33 +1,22 @@
 const { openai, MODEL } = require("../config/openai");
 
-const SUMMARIZE_PROMPT = `You are a study assistant. Summarize the following note for a student in 3-5 clear, simple sentences. Focus on the key concepts.
+const SUMMARIZE_SYSTEM =
+  "You are a helpful study assistant. Summarize the following study notes into clear, concise paragraphs a student can quickly review.";
 
-NOTE:
-"""{content}"""
+const FLASHCARDS_SYSTEM =
+  'You are a study assistant. Generate 8 flashcard question-answer pairs from the notes. Respond ONLY with JSON: [{"question":"...","answer":"..."}]';
 
-Return ONLY the summary text, no preamble.`;
+const QUIZ_SYSTEM =
+  'Generate 5 multiple-choice questions. Respond ONLY with JSON: [{"question":"...","options":["A","B","C","D"],"answer":"A"}]';
 
-const FLASHCARDS_PROMPT = `You are a study assistant. From the following note, generate 5 flashcards.
-
-Return ONLY a JSON array, no markdown, no preamble. Example:
-[{"question":"...","answer":"..."}]
-
-NOTE:
-"""{content}"""`;
-
-const QUIZ_PROMPT = `You are a study assistant. From the following note, generate 5 multiple-choice questions, each with 4 options and one correct answer.
-
-Return ONLY a JSON array, no markdown, no preamble. Example:
-[{"question":"...","options":["A","B","C","D"],"answer":"A"}]
-
-NOTE:
-"""{content}"""`;
-
-async function chat(prompt) {
+async function chat(systemPrompt, userContent, maxTokens) {
   const completion = await openai.chat.completions.create({
     model: MODEL,
-    messages: [{ role: "user", content: prompt }],
-    temperature: 0.7,
+    max_tokens: maxTokens,
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userContent },
+    ],
   });
   return completion.choices[0]?.message?.content?.trim() || "";
 }
@@ -36,28 +25,28 @@ function parseJsonSafe(raw) {
   const cleaned = raw.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
   try {
     return JSON.parse(cleaned);
-  } catch (_e) {
+  } catch {
     const err = new Error("AI returned invalid JSON");
     err.status = 502;
     throw err;
   }
 }
 
-const summarizeNote = (content) => chat(SUMMARIZE_PROMPT.replace("{content}", content));
+const summarizeNote = (content) => chat(SUMMARIZE_SYSTEM, content, 500);
 
 const generateFlashcards = async (content) => {
-  const raw = await chat(FLASHCARDS_PROMPT.replace("{content}", content));
+  const raw = await chat(FLASHCARDS_SYSTEM, content, 800);
   const parsed = parseJsonSafe(raw);
   if (!Array.isArray(parsed)) throw Object.assign(new Error("Expected array"), { status: 502 });
-  return parsed.filter((c) => c && c.question && c.answer);
+  return parsed.filter((c) => c?.question && c?.answer);
 };
 
 const generateQuiz = async (content) => {
-  const raw = await chat(QUIZ_PROMPT.replace("{content}", content));
+  const raw = await chat(QUIZ_SYSTEM, content, 1000);
   const parsed = parseJsonSafe(raw);
   if (!Array.isArray(parsed)) throw Object.assign(new Error("Expected array"), { status: 502 });
   return parsed.filter(
-    (q) => q && q.question && Array.isArray(q.options) && q.options.length === 4 && q.answer
+    (q) => q?.question && Array.isArray(q?.options) && q.options.length === 4 && q.answer
   );
 };
 

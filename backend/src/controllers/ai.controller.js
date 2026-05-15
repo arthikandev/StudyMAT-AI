@@ -1,12 +1,12 @@
 const prisma = require("../config/database");
 const notesService = require("../services/notes.service");
 const aiService = require("../services/ai.service");
-const { success, failure } = require("../utils/apiResponse");
+const { apiResponse } = require("../utils/apiResponse");
 
 async function loadNote(req, res) {
-  const note = await notesService.getById(req.params.noteId, req.user.id);
+  const note = await notesService.getById(req.body.noteId, req.user.id);
   if (!note) {
-    failure(res, "Note not found", 404);
+    res.status(404).json(apiResponse.error("Note not found"));
     return null;
   }
   return note;
@@ -18,9 +18,9 @@ exports.summarize = async (req, res) => {
   try {
     const summary = await aiService.summarizeNote(note.content);
     await notesService.saveSummary(note.id, summary);
-    return success(res, { summary });
+    return res.json(apiResponse.success({ summary }));
   } catch (e) {
-    return failure(res, e.message || "AI service unavailable", e.status || 503);
+    return res.status(e.status || 503).json(apiResponse.error(e.message || "AI service unavailable"));
   }
 };
 
@@ -34,9 +34,9 @@ exports.flashcards = async (req, res) => {
       data: cards.map((c) => ({ noteId: note.id, question: c.question, answer: c.answer })),
     });
     const saved = await prisma.flashcard.findMany({ where: { noteId: note.id } });
-    return success(res, saved);
+    return res.json(apiResponse.success(saved));
   } catch (e) {
-    return failure(res, e.message || "AI service unavailable", e.status || 503);
+    return res.status(e.status || 503).json(apiResponse.error(e.message || "AI service unavailable"));
   }
 };
 
@@ -45,8 +45,8 @@ exports.quiz = async (req, res) => {
   if (!note) return;
   try {
     const questions = await aiService.generateQuiz(note.content);
-    return success(res, { noteId: note.id, questions });
+    return res.json(apiResponse.success({ noteId: note.id, questions }));
   } catch (e) {
-    return failure(res, e.message || "AI service unavailable", e.status || 503);
+    return res.status(e.status || 503).json(apiResponse.error(e.message || "AI service unavailable"));
   }
 };

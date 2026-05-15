@@ -9,23 +9,22 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String
-  password  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
 
-  notes         Note[]
-  quizAttempts  QuizAttempt[]
+  notes        Note[]
+  quizAttempts QuizAttempt[]
 }
 
 model Note {
   id        String   @id @default(cuid())
+  userId    String
   title     String
   content   String   @db.Text
   summary   String?  @db.Text
-  userId    String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -38,9 +37,9 @@ model Note {
 
 model Flashcard {
   id        String   @id @default(cuid())
-  question  String   @db.Text
-  answer    String   @db.Text
   noteId    String
+  question  String
+  answer    String   @db.Text
   createdAt DateTime @default(now())
 
   note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
@@ -49,15 +48,15 @@ model Flashcard {
 }
 
 model QuizAttempt {
-  id        String   @id @default(cuid())
-  score     Int
-  total     Int
-  userId    String
-  noteId    String
-  createdAt DateTime @default(now())
+  id      String   @id @default(cuid())
+  userId  String
+  noteId  String
+  score   Int
+  total   Int
+  takenAt DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+  note Note @relation(fields: [noteId], references: [id])
 
   @@index([userId])
   @@index([noteId])

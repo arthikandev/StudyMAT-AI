@@ -49,11 +49,11 @@ prisma/
 | GET  | /api/notes/:id | ✓ | get note |
 | PUT  | /api/notes/:id | ✓ | update note |
 | DELETE | /api/notes/:id | ✓ | delete note (cascades flashcards) |
-| POST | /api/ai/summarize/:noteId | ✓ + RL | summarize note |
-| POST | /api/ai/flashcards/:noteId | ✓ + RL | generate flashcards |
-| POST | /api/ai/quiz/:noteId | ✓ + RL | generate quiz |
-| POST | /api/progress | ✓ | save quiz attempt |
-| GET  | /api/progress | ✓ | list user attempts |
+| POST | /api/ai/summarize | ✓ + RL | body `{ noteId }` → `{ summary }` |
+| POST | /api/ai/flashcards | ✓ + RL | body `{ noteId }` → 8 flashcards |
+| POST | /api/ai/quiz | ✓ + RL | body `{ noteId }` → 5 MCQs |
+| POST | /api/progress/save | ✓ | body `{ noteId, score, total }` |
+| GET  | /api/progress | ✓ | `{ attempts, avgScore }` |
 
 RL = rate limited (5 req / 15 min / IP).
 

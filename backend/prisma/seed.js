@@ -12,7 +12,7 @@ async function main() {
     create: {
       email: "test@studymate.ai",
       name: "Test Student",
-      password: passwordHash,
+      passwordHash,
     },
   });
 

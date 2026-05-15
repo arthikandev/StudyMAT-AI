@@ -1,7 +1,6 @@
-const success = (res, data, message = "OK", status = 200) =>
-  res.status(status).json({ success: true, data, message });
+const apiResponse = {
+  success: (data, message = "Success") => ({ success: true, message, data }),
+  error: (message = "An error occurred") => ({ success: false, message, data: null }),
+};
 
-const failure = (res, error, status = 400, details) =>
-  res.status(status).json({ success: false, error, ...(details && { details }) });
-
-module.exports = { success, failure };
+module.exports = { apiResponse };
