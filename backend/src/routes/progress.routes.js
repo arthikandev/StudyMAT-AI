@@ -4,7 +4,7 @@ const wrap = require("../utils/asyncWrapper");
 const ctrl = require("../controllers/progress.controller");
 
 router.use(auth);
-router.post("/", wrap(ctrl.save));
+router.post("/save", wrap(ctrl.save));
 router.get("/", wrap(ctrl.list));
 
 module.exports = router;

@@ -1,33 +1,35 @@
 const prisma = require("../config/database");
 const { hashPassword, comparePassword, signToken } = require("../services/auth.service");
-const { success, failure } = require("../utils/apiResponse");
+const { apiResponse } = require("../utils/apiResponse");
 
 exports.register = async (req, res) => {
   const { name, email, password } = req.body;
   const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) return failure(res, "Email already registered", 409);
+  if (existing) return res.status(409).json(apiResponse.error("Email already registered"));
 
   const user = await prisma.user.create({
-    data: { name, email, password: await hashPassword(password) },
+    data: { name, email, passwordHash: await hashPassword(password) },
     select: { id: true, name: true, email: true },
   });
-  const token = signToken(user.id);
-  return success(res, { user, token }, "Registered", 201);
+  const token = signToken({ id: user.id, email: user.email });
+  return res.status(201).json(apiResponse.success({ user, token }, "Registered"));
 };
 
 exports.login = async (req, res) => {
   const { email, password } = req.body;
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) return failure(res, "Invalid credentials", 401);
+  if (!user) return res.status(401).json(apiResponse.error("Invalid credentials"));
 
-  const ok = await comparePassword(password, user.password);
-  if (!ok) return failure(res, "Invalid credentials", 401);
+  const ok = await comparePassword(password, user.passwordHash);
+  if (!ok) return res.status(401).json(apiResponse.error("Invalid credentials"));
 
-  const token = signToken(user.id);
-  return success(res, {
-    user: { id: user.id, name: user.name, email: user.email },
-    token,
-  }, "Logged in");
+  const token = signToken({ id: user.id, email: user.email });
+  return res.json(
+    apiResponse.success(
+      { user: { id: user.id, name: user.name, email: user.email }, token },
+      "Logged in"
+    )
+  );
 };
 
-exports.me = async (req, res) => success(res, req.user);
+exports.me = async (req, res) => res.json(apiResponse.success(req.user));
